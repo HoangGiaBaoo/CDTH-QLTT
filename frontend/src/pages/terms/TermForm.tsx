@@ -61,26 +61,18 @@ export default function TermForm({ dot, onLuu, onHuy }: Props) {
   });
   const [loi, setLoi] = useState<unknown>(null);
   const [dangGui, setDangGui] = useState(false);
-  // Form tạo: chọn ngày bắt đầu thì tự điền ngày kết thúc đủ 8 tuần, cho tới khi giáo vụ tự sửa ngày kết thúc.
-  // Form sửa không tự đổi, vì đổi ngày kết thúc ở đó là gia hạn (Điều 15 khoản 4).
-  const [tuDienKetThuc, setTuDienKetThuc] = useState(!dot);
 
   const dat = <K extends keyof TaoDotRequest>(k: K, v: TaoDotRequest[K]) => setF((x) => ({ ...x, [k]: v }));
+  // Đ5 k1: đợt mới luôn đúng 8 tuần ⇒ form tạo chỉ chọn ngày bắt đầu, ngày kết thúc suy ra và khóa.
+  // Form sửa không tự đổi ngày kết thúc, vì đổi ở đó là gia hạn (Điều 15 khoản 4).
   const doiBatDau = (v: string) =>
-    setF((x) => ({ ...x, ngayBatDau: v, ngayKetThuc: tuDienKetThuc && v ? ketThucDuTuan(v) : x.ngayKetThuc }));
-  const doiKetThuc = (v: string) => {
-    setTuDienKetThuc(false);
-    dat('ngayKetThuc', v);
-  };
-  const datDuTuan = () => {
-    setTuDienKetThuc(!dot);
-    dat('ngayKetThuc', ketThucDuTuan(f.ngayBatDau));
-  };
+    setF((x) => ({ ...x, ngayBatDau: v, ngayKetThuc: dot ? x.ngayKetThuc : v ? ketThucDuTuan(v) : '' }));
+  const datDuTuan = () => dat('ngayKetThuc', ketThucDuTuan(f.ngayBatDau));
   const loiTruong = (t: string) => (loi instanceof ApiError ? loi.loiTruong(t) : undefined);
   const moc = xemTruocMoc(f.ngayBatDau, f.ngayKetThuc);
   const doiMoc = dot && (dot.ngayBatDau !== f.ngayBatDau || dot.ngayKetThuc !== f.ngayKetThuc);
-  // Tạo đợt: đúng 8 tuần. Sửa đợt: dài hơn là gia hạn, chỉ chặn ngắn hơn.
-  const saiThoiLuong = moc && (dot ? moc.soTuan < SO_TUAN : moc.soTuan !== SO_TUAN);
+  // Sửa đợt: dài hơn là gia hạn, chỉ chặn ngắn hơn (form tạo luôn đúng 8 tuần nhờ khóa ngày kết thúc).
+  const saiThoiLuong = dot && moc && moc.soTuan < SO_TUAN;
   const giaHan = moc && dot && moc.soTuan > SO_TUAN;
 
   const gui = async (e: FormEvent) => {
@@ -127,14 +119,22 @@ export default function TermForm({ dot, onLuu, onHuy }: Props) {
         {o('namHoc', 'Năm học *', { placeholder: '2027-2028' })}
         {o('khoaVien', 'Khoa / Viện')}
         {o('ngayBatDau', 'Ngày bắt đầu *', { type: 'date' }, doiBatDau)}
-        {o('ngayKetThuc', 'Ngày kết thúc *', { type: 'date', min: f.ngayBatDau ? congNgay(f.ngayBatDau, 1) : undefined },
-          doiKetThuc)}
+        {dot ? (
+          o('ngayKetThuc', 'Ngày kết thúc *', { type: 'date', min: f.ngayBatDau ? congNgay(f.ngayBatDau, 1) : undefined })
+        ) : (
+          <label className="field">
+            <span>Ngày kết thúc</span>
+            <input type="date" value={f.ngayKetThuc} disabled />
+            <small className="muted">Tự tính đủ {SO_TUAN} tuần (Điều 5 khoản 1)</small>
+            {loiTruong('ngayKetThuc') && <small className="field-error">{loiTruong('ngayKetThuc')}</small>}
+          </label>
+        )}
         {o('hanNopBaoCao', 'Hạn nộp báo cáo', { type: 'date', min: f.ngayBatDau || undefined })}
       </div>
 
       {saiThoiLuong && moc ? (
         <div className="hint hint-loi">
-          Đợt thực tập {dot ? 'không được ngắn hơn' : 'kéo dài đúng'} {SO_TUAN} tuần (Điều 5 khoản 1); khoảng đang chọn
+          Đợt thực tập không được ngắn hơn {SO_TUAN} tuần (Điều 5 khoản 1); khoảng đang chọn
           là <b>{moc.soTuan} tuần</b>.{' '}
           <button type="button" className="btn btn-phu btn-nho" onClick={datDuTuan}>
             Đặt ngày kết thúc {ngay(ketThucDuTuan(f.ngayBatDau))} ({SO_TUAN} tuần)
