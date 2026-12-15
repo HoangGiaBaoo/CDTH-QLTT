@@ -128,7 +128,8 @@ export default function StudyPlanPage({ recordId }: { recordId?: number }) {
   const suaDuoc = laSv && kh.trangThai === 'NHAP' && hoSo.trangThai === 'DANG_THUC_TAP';
   const xacNhanDuoc = kh.trangThai === 'CHO_XAC_NHAN'
     && ((laCanBo && !kh.xacNhanDvhd) || (laGvhd && !kh.xacNhanGvhd));
-  const moLaiDuoc = laGvhd && kh.trangThai !== 'NHAP';
+  // Kế hoạch chỉ sửa được khi hồ sơ Đang thực tập — mở lại lúc khác thì không ai khóa lại được.
+  const moLaiDuoc = laGvhd && kh.trangThai !== 'NHAP' && hoSo.trangThai === 'DANG_THUC_TAP';
   const soDongDu = kh.cacMuc.filter((m) => du(nhap[m.tuan])).length;
   const han = hanConLai(kh.hanNop);
   const soTuan = kh.cacMuc.filter((m) => !m.laTongKet).length;
@@ -182,7 +183,11 @@ export default function StudyPlanPage({ recordId }: { recordId?: number }) {
   });
 
   const huongDan = (() => {
-    if (kh.trangThai === 'DA_KHOA') return { loai: 'xanh', noiDung: 'Kế hoạch đã được cán bộ ĐVHD và GVHD xác nhận và khóa. Cần sửa thì GVHD mở lại.' };
+    if (kh.trangThai === 'DA_KHOA') {
+      const canSua = hoSo.trangThai === 'DANG_THUC_TAP' ? ' Cần sửa thì GVHD mở lại.'
+        : hoSo.trangThai === 'CHO_DANH_GIA' ? ' Báo cáo đã được xác nhận; cần sửa thì GVHD mở lại báo cáo trước.' : '';
+      return { loai: 'xanh', noiDung: `Kế hoạch đã được cán bộ ĐVHD và GVHD xác nhận và khóa.${canSua}` };
+    }
     if (kh.trangThai === 'CHO_XAC_NHAN') {
       const cho = [!kh.xacNhanDvhd && 'cán bộ ĐVHD', !kh.xacNhanGvhd && 'GVHD'].filter(Boolean).join(' và ');
       return { loai: 'xanh-duong', noiDung: `Đã gửi ${ngayGio(kh.ngayNop)}, chờ ${cho} xác nhận.${laSv ? ' Muốn sửa, hãy đề nghị GVHD mở lại kế hoạch.' : ''}` };

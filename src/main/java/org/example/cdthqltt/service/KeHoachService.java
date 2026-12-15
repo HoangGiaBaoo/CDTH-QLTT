@@ -156,6 +156,13 @@ public class KeHoachService {
         if (kh.getTrangThai() == TrangThaiKeHoach.NHAP) {
             throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION, "Kế hoạch đang ở trạng thái Bản nháp");
         }
+        // SV chỉ sửa được kế hoạch khi Đang thực tập: mở lại ở trạng thái khác để kế hoạch ở Bản nháp không ai khóa
+        // lại được, và hồ sơ đã chốt bị đối chiếu thành thiếu minh chứng "Kế hoạch học tập".
+        if (kh.getHoSo().getTrangThai() != TrangThaiHoSo.DANG_THUC_TAP) {
+            throw new BusinessException(ErrorCode.RESOURCE_LOCKED, kh.getHoSo().getTrangThai() == TrangThaiHoSo.CHO_DANH_GIA
+                    ? "Báo cáo đã được xác nhận, hồ sơ đang chờ đánh giá; cần mở lại báo cáo trước rồi mới mở lại kế hoạch"
+                    : "Hồ sơ không ở trạng thái Đang thực tập nên không mở lại kế hoạch được");
+        }
         TrangThaiKeHoach cu = kh.getTrangThai();
         kh.setTrangThai(TrangThaiKeHoach.NHAP);
         kh.setXacNhanDvhd(null);
