@@ -32,7 +32,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * UC10 — tính điểm CLO, điểm học phần và xét công nhận hoàn thành (#82 … #88).
@@ -346,42 +348,55 @@ public class KetQuaService {
         return kq;
     }
 
-    /**
-     * Dựng đầu vào cho bộ máy tính điểm. Chặng cuối chỉ lấy phiếu của người chấm hiện tại của SV — giảng viên trong
-     * Tổ và cán bộ đã hướng dẫn SV — không vắng mặt (Đ10 k3); phiếu của người đã bị thay ra coi như vắng.
-     */
+    /** Dựng đầu vào cho bộ máy tính điểm từ các phiếu đã nộp còn được tính (xem {@link #phieuConDuocTinh}). */
     private KetQuaTinhDiem tinh(HoSoThucTap h, CauHinhTinhDiemService.CauHinhDot cauHinh,
                                 List<PhieuDanhGia> tatCa, BigDecimal diemThuong) {
         int changTo = thuTuChangTo(cauHinh);
-        List<PhieuDanhGia> daNop = tatCa.stream().filter(PhieuDanhGia::daNop).toList();
-        Set<Long> nguoiChamTo = toService.nguoiChamKhongVang(h);
-        Set<Long> loaiTru = daNop.stream()
-                .filter(p -> p.getChang().getThuTu() == changTo)
-                .map(p -> p.getNguoiCham().getId())
-                .filter(id -> !nguoiChamTo.contains(id))
-                .collect(Collectors.toSet());
-        List<PhieuDiem> phieu = cauHinhService.doiPhieu(daNop, loaiTru, changTo);
+        List<PhieuDanhGia> daNop = tatCa.stream().filter(PhieuDanhGia::daNop).filter(phieuConDuocTinh(h, changTo)).toList();
+        List<PhieuDiem> phieu = cauHinhService.doiPhieu(daNop, Set.of(), changTo);
         KetQuaDoiChieu minhChung = minhChungService.doiChieu(h);
         return scoringService.tinhDiem(new DauVaoTinhDiem(cauHinh.chang(), cauHinh.clo(), cauHinh.bangMucHp(), phieu,
                 h.getSinhVien().getChuongTrinhDaoTao(), diemThuong, minhChung.du(), minhChung.loaiConThieu()));
     }
 
     /**
+     * Phiếu chỉ được tính khi người chấm vẫn đang là người chấm của SV ở chặng đó — cùng tiêu chí với quyền sửa, nộp
+     * lại phiếu: chặng cuối là giảng viên trong Tổ và cán bộ đã hướng dẫn SV, không vắng mặt (Đ10 k3); chặng giữa kỳ
+     * là GVHD và cán bộ hướng dẫn hiện tại. Phiếu của người đã bị thay ra (đổi GVHD, vắng mặt) không vào phép tính và,
+     * nếu đang mở lại, cũng không chặn việc tính điểm — người đó không còn quyền nộp lại nên phiếu sẽ không bao giờ
+     * quay về Đã nộp.
+     */
+    private Predicate<PhieuDanhGia> phieuConDuocTinh(HoSoThucTap h, int thuTuChangTo) {
+        Set<Long> nguoiHuongDan = new HashSet<>();
+        phanCongRepo.findByHoSoId(h.getId()).ifPresent(pc -> nguoiHuongDan.add(pc.getGiangVien().getNguoiDung().getId()));
+        if (h.getCanBoDvhd() != null) {
+            nguoiHuongDan.add(h.getCanBoDvhd().getNguoiDung().getId());
+        }
+        return phieuConDuocTinh(thuTuChangTo, toService.nguoiChamKhongVang(h), nguoiHuongDan);
+    }
+
+    static Predicate<PhieuDanhGia> phieuConDuocTinh(int thuTuChangTo, Set<Long> nguoiChamTo, Set<Long> nguoiHuongDan) {
+        return p -> (p.getChang().getThuTu() == thuTuChangTo ? nguoiChamTo : nguoiHuongDan)
+                .contains(p.getNguoiCham().getId());
+    }
+
+    /**
      * UC10 bước 2 (CBR-17, Đ13 k3): chặng giữa kỳ cần phiếu đã nộp của cả GVHD và cán bộ hướng dẫn; chặng cuối
      * cần phiếu đã nộp của mọi người chấm không vắng mặt của SV (giảng viên trong Tổ + cán bộ của SV). Phiếu đang
-     * mở lại chưa được tính.
+     * mở lại của người chấm hiện tại chưa được tính.
      */
     private void kiemDuPhieu(HoSoThucTap h, CauHinhTinhDiemService.CauHinhDot cauHinh, List<PhieuDanhGia> tatCa) {
-        List<String> moLai = tatCa.stream().filter(p -> p.getTrangThai() == TrangThaiPhieu.MO_LAI)
+        int changTo = thuTuChangTo(cauHinh);
+        Predicate<PhieuDanhGia> conDuocTinh = phieuConDuocTinh(h, changTo);
+        List<String> moLai = tatCa.stream().filter(p -> p.getTrangThai() == TrangThaiPhieu.MO_LAI).filter(conDuocTinh)
                 .map(p -> p.getNguoiCham().getHoTen() + " (" + p.getChang().getTen() + ")").toList();
         if (!moLai.isEmpty()) {
             throw new BusinessException(ErrorCode.BUSINESS_RULE_VIOLATION, "Phiếu đang được mở lại, chờ người chấm nộp lại: "
                     + String.join(", ", moLai) + " (Điều 14 khoản 4 điểm c)");
         }
-        int changTo = thuTuChangTo(cauHinh);
         for (CauHinhChang c : cauHinh.chang()) {
             List<PhieuDanhGia> daNop = tatCa.stream()
-                    .filter(p -> p.daNop() && p.getChang().getThuTu() == c.thuTu()).toList();
+                    .filter(p -> p.daNop() && p.getChang().getThuTu() == c.thuTu()).filter(conDuocTinh).toList();
             if (c.thuTu() == changTo) {
                 kiemPhieuTo(h, c, daNop);
             } else {
@@ -628,11 +643,11 @@ public class KetQuaService {
                 kq == null ? null : kq.getNhanXetGvhd(),
                 daTinh ? kq.getPhienBanTrongSo() : null,
                 daTinh ? kq.getNgayTinh() : null,
-                canhBao(kq, r),
+                canhBao(kq, r, r == null ? List.of() : minhChungService.doiChieu(h).loaiConThieu()),
                 chuaTinhDuoc);
     }
 
-    private static List<String> canhBao(KetQuaHocPhan kq, KetQuaTinhDiem r) {
+    private static List<String> canhBao(KetQuaHocPhan kq, KetQuaTinhDiem r, List<String> minhChungThieu) {
         if (r == null) {
             return List.of();
         }
@@ -641,6 +656,14 @@ public class KetQuaService {
             ds.add("Dữ liệu đã thay đổi sau lần tính gần nhất: tính lại sẽ cho điểm học phần "
                     + RubricUtils.hienThi(r.diemHp()) + ", kết luận " + (r.ketLuan() == KetLuan.DAT ? "Đạt" : "Không đạt")
                     + " — giáo vụ cần bấm Tính lại trước khi xác nhận");
+        }
+        // Đ4 k1c, Đ15 k3d: phiếu phản hồi là minh chứng bắt buộc nhưng vẫn gửi được sau công bố (UC12 8a) — phiếu
+        // gửi sau khi kết quả đã xác nhận không đổi được kết luận, nên báo giáo vụ trước khi chốt.
+        if (kq != null && kq.getTrangThai() == TrangThaiKetQua.DA_TINH) {
+            Stream.of(LoaiMinhChungDanhMuc.PHAN_HOI_08B, LoaiMinhChungDanhMuc.PHAN_HOI_08A)
+                    .map(LoaiMinhChungDanhMuc::tenHienThi).filter(minhChungThieu::contains)
+                    .forEach(ten -> ds.add("Chưa có " + ten + " — minh chứng bắt buộc. Nên nhắc gửi phiếu rồi bấm Tính lại "
+                            + "trước khi xác nhận: phiếu gửi sau khi kết quả đã xác nhận không thay đổi được kết luận"));
         }
         return ds;
     }
