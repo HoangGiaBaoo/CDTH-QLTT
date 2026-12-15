@@ -168,7 +168,12 @@ public class HoSoThucTapService {
         if (h.getTrangThai() != TrangThaiHoSo.NHAP) {
             throw new BusinessException(ErrorCode.RESOURCE_LOCKED, "Hồ sơ đã được gửi trước đó");
         }
-        kiemDotNhanDangKy(h.getDot());
+        // UC04 10a: hồ sơ bị ĐVHD/GVHD trả về sau khi đợt đóng đăng ký vẫn sửa và gửi lại được khi đợt đang thực
+        // hiện — nếu không SV mất cả đợt vì không lập được hồ sơ khác trong đợt (CBR-01).
+        boolean biTraVe = h.getLyDoTuChoi() != null;
+        if (!(biTraVe && h.getDot().getTrangThai() == TrangThaiDot.DANG_THUC_HIEN)) {
+            kiemDotNhanDangKy(h.getDot());
+        }
 
         List<String> thieu = new ArrayList<>();
         if (h.getDonVi() == null) thieu.add("đơn vị hướng dẫn");
