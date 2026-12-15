@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
+import { evidenceApi } from '../../api/evidences';
 import { feedbackApi } from '../../api/feedbacks';
 import { recordApi } from '../../api/records';
 import { termApi } from '../../api/terms';
@@ -38,6 +39,8 @@ export default function FeedbackPage({ recordId }: { recordId?: number }) {
   const [hoSo, setHoSo] = useState<HoSo | null>(null);
   const [dot, setDot] = useState<Dot | null>(null);
   const [ds, setDs] = useState<PhanHoi[] | null>(null);
+  /** 08b có trong danh mục minh chứng bắt buộc của hình thức thực tập (Đ4 k1c) — đọc từ backend, không viết cứng. */
+  const [batBuoc08b, setBatBuoc08b] = useState(false);
   const [loiTai, setLoiTai] = useState<unknown>(null);
   const [thongBao, setThongBao] = useState<string>();
 
@@ -47,14 +50,16 @@ export default function FeedbackPage({ recordId }: { recordId?: number }) {
     let conHieuLuc = true;
     (async () => {
       const h = await layHoSo();
-      const [d, p] = await Promise.all([termApi.chiTiet(h.dot.id), feedbackApi.theoHoSo(h.id)]);
+      const [d, p, dc] = await Promise.all([termApi.chiTiet(h.dot.id), feedbackApi.theoHoSo(h.id),
+        nguoiDung?.vaiTro === 'SINH_VIEN' ? evidenceApi.doiChieu(h.id) : Promise.resolve(null)]);
       if (!conHieuLuc) return;
       setHoSo(h);
       setDot(d);
       setDs(p);
+      setBatBuoc08b(dc?.danhMuc.some((m) => m.loaiMinhChung === 'PHAN_HOI_08B') ?? false);
     })().catch((e) => { if (conHieuLuc) setLoiTai(e); });
     return () => { conHieuLuc = false; };
-  }, [layHoSo]);
+  }, [layHoSo, nguoiDung?.vaiTro]);
 
   const laSv = nguoiDung?.vaiTro === 'SINH_VIEN';
   const laCanBo = nguoiDung?.vaiTro === 'CAN_BO_DVHD' && hoSo?.canBoDvhd?.nguoiDungId === nguoiDung.id;
@@ -113,8 +118,13 @@ export default function FeedbackPage({ recordId }: { recordId?: number }) {
     }
     if (laSv) {
       if (!p08b) {
-        return { loai: 'xanh-duong', noiDung: 'Điền đủ phần A, B, C và cam kết rồi gửi phiếu. Phần D tự tính điểm học phần từ mức bạn '
-          + 'tự đánh giá để bạn xem lại trước khi gửi. Bạn xem được kết quả học phần sau khi kết quả được công bố và đã gửi phiếu này.' };
+        const batBuoc = batBuoc08b
+          ? ' Với hình thức thực tập của bạn, phiếu này là minh chứng bắt buộc để được công nhận hoàn thành (Điều 4 khoản 1 điểm c): '
+            + 'hãy gửi trước khi Khoa xác nhận kết quả — gửi sau đó vẫn xem được kết quả nhưng không thay đổi được kết luận.'
+          : '';
+        return { loai: batBuoc08b ? 'vang' : 'xanh-duong', noiDung: 'Điền đủ phần A, B, C và cam kết rồi gửi phiếu. Phần D tự tính điểm '
+          + 'học phần từ mức bạn tự đánh giá để bạn xem lại trước khi gửi. Bạn xem được kết quả học phần sau khi kết quả được công bố '
+          + `và đã gửi phiếu này.${batBuoc}` };
       }
       return { loai: 'xanh', noiDung: <>Bạn đã gửi phiếu TTTN-08b. <Link to="/my-result">Xem kết quả học phần</Link> (khi đã công bố).</> };
     }

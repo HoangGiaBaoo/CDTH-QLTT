@@ -31,6 +31,7 @@ public class BaoCaoService {
     private final ChangDanhGiaRepository changRepo;
     private final PhieuDanhGiaRepository phieuRepo;
     private final ThanhVienToDanhGiaRepository thanhVienRepo;
+    private final LoaiMinhChungBatBuocRepository danhMucMinhChungRepo;
     private final HoSoThucTapService hoSoService;
     private final FileStorageService storage;
     private final ThongBaoService thongBaoService;
@@ -132,13 +133,29 @@ public class BaoCaoService {
         }
         if (b.daDuXacNhan()) {
             hoSoService.chuyenTrangThai(h, TrangThaiHoSo.CHO_DANH_GIA, "Báo cáo TTTN-06 đủ hai xác nhận");
-            List<Long> nguoiNhan = new ArrayList<>();
-            nguoiNhan.add(h.getSinhVien().getNguoiDung().getId());
+            String noiDung = "Báo cáo của sinh viên " + h.getSinhVien().getNguoiDung().getHoTen()
+                    + " đã đủ xác nhận; hồ sơ chờ đánh giá cuối kỳ";
+            Long svId = h.getSinhVien().getNguoiDung().getId();
+            Long canBoId = h.getCanBoDvhd().getNguoiDung().getId();
             // NT-12 tới người chấm chặng cuối của SV: giảng viên trong Tổ và cán bộ của chính SV.
+            Set<Long> nguoiCham = new LinkedHashSet<>();
             thanhVienRepo.theoHoSo(h.getId()).stream().filter(tv -> ToDanhGiaService.chamHoSo(tv, h))
-                    .forEach(tv -> nguoiNhan.add(tv.getNguoiDung().getId()));
-            thongBaoService.gui("NT-12", nguoiNhan, "Báo cáo của sinh viên " + h.getSinhVien().getNguoiDung().getHoTen()
-                    + " đã đủ xác nhận; hồ sơ chờ đánh giá cuối kỳ", "/records/" + h.getId());
+                    .forEach(tv -> nguoiCham.add(tv.getNguoiDung().getId()));
+            nguoiCham.remove(canBoId);
+            if (!nguoiCham.isEmpty()) {
+                thongBaoService.gui("NT-12", List.copyOf(nguoiCham), noiDung, "/records/" + h.getId());
+            }
+            // Đ4 k1c, Đ15 k3d: phiếu phản hồi 08b (SV) và 08a (ĐVHD) là minh chứng bắt buộc của một số hình thức —
+            // nhắc ngay lúc này, vì phiếu gửi sau khi Khoa đã xác nhận kết quả không còn đổi được kết luận.
+            String nhacSv = batBuoc(h, LoaiMinhChungDanhMuc.PHAN_HOI_08B)
+                    ? ". Hãy gửi phiếu phản hồi TTTN-08b trước khi Khoa xác nhận kết quả: đây là minh chứng bắt buộc để "
+                    + "được công nhận hoàn thành học phần (Điều 4 khoản 1 điểm c, Điều 15 khoản 3 điểm d)" : "";
+            thongBaoService.gui("NT-12", List.of(svId), noiDung + nhacSv, "/records/" + h.getId() + "/feedbacks");
+            String nhacCanBo = batBuoc(h, LoaiMinhChungDanhMuc.PHAN_HOI_08A)
+                    ? ". Hãy gửi phiếu phản hồi TTTN-08a cho sinh viên này trước khi Khoa xác nhận kết quả: đây là minh chứng "
+                    + "bắt buộc để sinh viên được công nhận hoàn thành học phần (Điều 4 khoản 1 điểm c)" : "";
+            thongBaoService.gui("NT-12", List.of(canBoId), noiDung + nhacCanBo,
+                    "/records/" + h.getId() + (nhacCanBo.isEmpty() ? "" : "/feedbacks"));
         }
         return sangResponse(b, true);
     }
@@ -215,6 +232,10 @@ public class BaoCaoService {
         }
         phanCongRepo.findByHoSoId(h.getId()).ifPresent(p -> ds.add(p.getGiangVien().getNguoiDung().getId()));
         return ds;
+    }
+
+    private boolean batBuoc(HoSoThucTap h, String loaiMinhChung) {
+        return danhMucMinhChungRepo.existsByHinhThucThucTapAndLoaiMinhChungAndBatBuocTrue(h.getHinhThucThucTap(), loaiMinhChung);
     }
 
     /** UC11 5a: so ngày nộp với hạn nộp báo cáo của đợt; đợt chưa đặt hạn thì lấy ngày kết thúc thực tập. */

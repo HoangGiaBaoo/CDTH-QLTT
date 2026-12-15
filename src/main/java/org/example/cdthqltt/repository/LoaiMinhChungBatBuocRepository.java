@@ -12,4 +12,6 @@ public interface LoaiMinhChungBatBuocRepository extends JpaRepository<LoaiMinhCh
 
     /** Theo thứ tự seed — đúng thứ tự liệt kê ở Điều 4 (không sắp thì MySQL đọc qua chỉ mục unique, ra theo mã chữ cái). */
     List<LoaiMinhChungBatBuoc> findByHinhThucThucTapAndBatBuocTrueOrderById(HinhThucThucTap hinhThucThucTap);
+
+    boolean existsByHinhThucThucTapAndLoaiMinhChungAndBatBuocTrue(HinhThucThucTap hinhThucThucTap, String loaiMinhChung);
 }
