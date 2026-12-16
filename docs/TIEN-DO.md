@@ -3,47 +3,46 @@
 > File này được hook đầu phiên đọc (4000 ký tự đầu) — **phần đầu giữ ngắn**. Chi tiết bàn giao ở cuối file.
 > Kế hoạch đầy đủ: `docs/04-ke-hoach.md`.
 
-**Cập nhật 21/11/2026**: Backend xong cả 13 UC (#1–#102); `mvnw test` xanh; seed V4 đã kiểm chứng.
-**Tổ đánh giá chấm theo từng SV** (docs/01 mục 10.5): người chấm chặng 2 của SV = các GV của tổ + cán bộ của chính
-SV (TTTN-05 "3 bản mỗi SV"); cán bộ đơn vị khác không chấm/không xem; V5 sửa seed tổ 3 đợt HK2. **Đủ mọi màn FE** (không còn trang giữ chỗ): A — SCR-03, 06, 09/10, 18/20, 19, 21, 24, 25, chuông
-thông báo · B — SCR-07/08, 11…17, 22, 23. **Luồng demo 12 bước đi được trọn trên giao diện** — kịch bản từng cú bấm:
-`docs/06-kich-ban-demo.md`. Giao diện theo tông cổng sinh viên HUCE, không có mã nội bộ trong chữ hiển thị.
-**CI/CD + VPS** (`docs/05-trien-khai.md`): mỗi push `main` tự test rồi triển khai lên
-http://221.121.0.89. Còn lại: tập kịch bản demo trên CSDL sạch, docs mục 10, Postman, tag mốc.
+**Cập nhật 16/12/2026**: Xong 13 UC (#1–#102) và mọi màn FE; luồng demo 12 bước đi trọn trên giao diện
+(`docs/06-kich-ban-demo.md`). CI xanh ở `7b01c83`, VPS http://221.121.0.89 đang chạy đúng commit đó. Tổ đánh giá chấm
+theo từng SV (docs/01 mục 10.5). 14–15/12 sửa lỗi: UC03 khóa ngày kết thúc 8 tuần khi tạo đợt · UC04 gửi lại hồ sơ bị trả
+về trong đợt · UC06 chỉ mở lại kế hoạch khi đang thực tập · UC12 nhắc gửi 08a/08b trước khi xác nhận · UC10 bỏ phiếu của
+người chấm đã bị thay khi tính điểm (`KetQuaPhieuConDuocTinhTest`). 16/12: `README.md` hướng dẫn đầy đủ.
 
 ## Bảng 6 tuần
 
 | Tuần | Mốc | A (Bảo) | B (Văn) |
 |---|---|---|---|
-| 1 | `t1-nen-tang` | ✅ | ✅ |
-| 2 | `t2-dang-ky-den-thuc-tap` | ✅ | ✅ |
-| 3 | `t3-cham-chang-1` | ✅ | ✅ |
-| 4 | `t4-luong-day-du` | ✅ | ✅ |
-| 5 | `t5-thong-ke` | ✅ backend (UC13 RP-01…06 + Excel) · ✅ FE (SCR-03 ✅ · SCR-06 ✅ · SCR-09/10 ✅ · SCR-18/20 ✅ · SCR-19 ✅ · SCR-21 ✅ · SCR-24 ✅ · SCR-25 ✅ · chuông ✅) | ✅ seed V4 · ✅ khung FE · ⬜ Postman · ✅ FE (SCR-07/08 ✅ · SCR-11 ✅ · SCR-12 ✅ · SCR-13 ✅ · SCR-14 ✅ · SCR-15 ✅ · SCR-16 ✅ · SCR-17 ✅ · SCR-22 ✅ · SCR-23 ✅) |
-| 6 | `t6-ban-demo` | ⬜ | ⬜ |
+| 1–4 | `t1-nen-tang` … `t4-luong-day-du` | ✅ | ✅ |
+| 5 | `t5-thong-ke` | ✅ UC13 + mọi màn FE của A | ✅ seed V4, mọi màn FE của B |
+| 6 | `t6-ban-demo` | ✅ sửa lỗi 14–15/12 · ⬜ docs mục 10 · ⬜ tag | ✅ README · 🟨 Postman (thiếu ca 403) |
 
-Chưa tag mốc nào (`t1`…`t5`) — tag trên `main` khi chốt.
+Chưa tag mốc nào — tag `t1`…`t6` trên `main` khi chốt; bản demo tag xong không đụng nữa.
 
 ## Việc tiếp theo (theo thứ tự)
 
-1. **Trước demo** — bật Docker Desktop, `docker compose down -v` rồi `up -d` để CSDL dev sạch (Flyway nạp lại V1–V5),
-   đi trọn một lượt `docs/06-kich-ban-demo.md` liền mạch, rồi `down -v` lần nữa trước giờ demo (bước 1 tạo đợt
-   `TTTN-2027-HK1` nên tập xong là CSDL bẩn). Đổi CSS/chữ dùng chung thì chạy lại bộ hồi quy (`chay-hoi-quy.sh`,
-   để ngoài git trên máy này).
-2. **Docs** — bổ sung `docs/01-nghiep-vu.md` mục 10 các quyết định 10.12–10.14 và các quyết định khác (danh sách
-   ở *Bàn giao › Quyết định cần ghi*); sửa mô tả NT-07, NT-12, NT-13, NT-14.
-3. **B** — Postman collection 4 vai trò; `README.md` hướng dẫn chạy demo.
-4. **VPS hết hạn 14/12/2026** — gia hạn nếu bảo vệ sau ngày đó. Không sửa migration cũ (CSDL VPS sống lâu dài).
+1. **B — Postman**: collection đã gọi đủ 102 endpoint, tự lưu token 4 vai trò (đang để ngoài repo) nhưng **chưa có ca
+   sai vai trò / sai chủ sở hữu → 403**. Bổ sung, chạy Collection Runner, xuất kết quả làm minh chứng, đưa vào repo.
+2. **Docs** — `docs/01-nghiep-vu.md` mục 10 thêm 10.12–10.14 và các quyết định ở *Bàn giao › Quyết định cần ghi*;
+   sửa mô tả NT-07, NT-12, NT-13, NT-14; `docs/05-trien-khai.md` bỏ hướng dẫn làm sạch VPS bằng `down -v` (xem 3).
+3. **CSDL VPS** — 16/12 đã khôi phục về seed rồi **dời mọi mốc đợt `TTTN-2026-HK1` thêm 28 ngày** (05/10–29/11/2026,
+   tổ báo cáo 10/12) cho khớp ngày demo ⇒ CSDL VPS **khác seed V4**. **Không `down -v` trên VPS**; muốn về trạng thái
+   demo thì khôi phục bản sao lưu trong `~/qltt-backup/` (dừng backend, `zcat <bản>.sql.gz | docker compose exec -T
+   mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'`).
+4. **Tập demo trên máy** — `docker compose down -v` rồi `up -d` (CSDL dev sạch, V1–V5), đi trọn `docs/06-kich-ban-demo.md`,
+   rồi `down -v` lần nữa trước giờ demo (bước 1 tạo đợt `TTTN-2027-HK1`).
+5. **Tag mốc** trên `main` sau khi xong 1–4.
 
 ## Lưu ý quan trọng
 
-- Commit **thẳng lên `main`**, không qua nhánh/PR (người dùng yêu cầu để kịp tiến độ) — lệch quy tắc nhánh/PR ở `docs/04-ke-hoach.md` mục 7.
-- Commit **luân phiên đúng tài khoản chủ phần việc** (A = HoangGiaBaoo, B = SAKER205); **không** thêm Co-Authored-By.
-  Một số subject đã > 72 ký tự — từ nay giữ ≤ 72.
-- Tài khoản ADMIN demo là `giaovu` / `Qltt@2026` (không phải `admin`). Mọi tài khoản seed dùng `Qltt@2026`.
-- **Không thử API trên CSDL dev** (làm bẩn kịch bản demo) — thử màn FE trên CSDL tạm riêng, cổng 3307 (*Bàn giao*).
-- Mỗi màn xong: build + thử trình duyệt ⇒ báo người dùng ⇒ **hỏi trước khi commit/push**; người dùng thường trả lời
-  "commit push rồi làm tiếp SCR-xx".
+- Commit **thẳng lên `main`** (người dùng yêu cầu để kịp tiến độ), lệch `docs/04-ke-hoach.md` mục 7. **Push `main` = deploy
+  VPS** (trừ commit chỉ đổi docs/`.md`); đang demo thì không push. Hai lượt push sát nhau có thể deploy lệch thứ tự ⇒
+  đợi lượt trước xong, kiểm `~/qltt/.ban-dang-chay`.
+- Commit **đúng tài khoản chủ phần việc** (A = HoangGiaBaoo, B = SAKER205); **không** thêm Co-Authored-By; subject ≤ 72.
+- ADMIN demo là `giaovu` / `Qltt@2026`; mọi tài khoản seed dùng `Qltt@2026`.
+- **Không thử API trên CSDL dev** — thử trên CSDL tạm riêng cổng 3307 (*Bàn giao*).
+- VPS (1 vCPU, RAM nâng 6 GB ngày 14/12) qua mốc hết hạn 14/12 vẫn chạy — **chưa xác nhận hạn mới**, hỏi lại nếu
+  bảo vệ muộn. Không sửa migration cũ (CSDL VPS sống lâu dài).
 
 ## Điểm cần xác nhận với GVHD
 
