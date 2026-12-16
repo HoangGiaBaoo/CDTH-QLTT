@@ -114,7 +114,8 @@ jobs:
     environment:
       name: production
       url: http://221.121.0.89
-    # Hai lần push sát nhau thì deploy lần lượt, không hủy lần đang chạy dở.
+    # Hai lần push sát nhau thì deploy lần lượt, không hủy lần đang chạy dở. Nhóm này chỉ xếp hàng, không giữ thứ tự
+    # commit: lần build xong trước được deploy trước — xem bước "Bỏ qua nếu VPS đang chạy bản mới hơn".
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -123,6 +124,8 @@ jobs:
       packages: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # cần lịch sử đầy đủ để so commit này với commit VPS đang chạy
       - name: Cấu hình SSH tới VPS
         env:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -141,12 +144,29 @@ jobs:
             BatchMode yes
             ServerAliveInterval 30
           EOF
+      # 15/12/2026: commit cũ build chậm hơn 5 giây nên vào deploy sau commit mới; nếu nó chạy trót lọt thì VPS đã
+      # lùi về bản cũ. So với commit VPS đang chạy (ghi trong .ban-dang-chay) thay vì đầu nhánh main, vì commit chỉ đổi
+      # tài liệu không kích CI — so với đầu main sẽ bỏ qua nhầm commit code cuối cùng. Cùng commit thì vẫn deploy lại.
+      - name: Bỏ qua nếu VPS đang chạy bản mới hơn
+        id: kiem_tra
+        run: |
+          dang_chay=$(ssh vps 'cat qltt/.ban-dang-chay 2>/dev/null || true' \
+            | sed -n 's/^IMAGE_TAG=\([0-9a-f]\{40\}\).*/\1/p') || true
+          if [ -n "$dang_chay" ] && [ "$dang_chay" != "$GITHUB_SHA" ] \
+             && git merge-base --is-ancestor "$GITHUB_SHA" "$dang_chay" 2>/dev/null; then
+            echo "::notice::VPS đang chạy $dang_chay, mới hơn commit này — bỏ qua, không lùi phiên bản"
+            echo "bo_qua=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "VPS đang chạy: ${dang_chay:-chưa rõ} — tiếp tục triển khai $GITHUB_SHA"
+          fi
       - name: Chép docker-compose + script lên VPS
+        if: steps.kiem_tra.outputs.bo_qua != 'true'
         run: |
           ssh vps 'mkdir -p qltt'
           scp deploy/docker-compose.prod.yml vps:qltt/docker-compose.yml
           scp deploy/deploy.sh vps:qltt/deploy.sh
       - name: Kéo image mới và khởi động lại
+        if: steps.kiem_tra.outputs.bo_qua != 'true'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$GHCR_TOKEN" | ssh vps "bash qltt/deploy.sh ${{ github.sha }} ${{ github.actor }}"

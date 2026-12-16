@@ -856,11 +856,13 @@ push main ─┬─ backend-test     ./mvnw test trên MySQL 8 thật
                images          build 2 image, đẩy lên GHCR (tag latest + mã commit)
                      │
                      ▼
-               deploy          SSH vào VPS → chép docker-compose + deploy.sh
-                               → docker compose pull && up -d → đợi /api/auth/me trả 401 (đã sẵn sàng)
+               deploy          SSH vào VPS → VPS đang chạy bản mới hơn thì bỏ qua
+                               → chép docker-compose + deploy.sh → kéo image backend + frontend (thử lại tối đa 3 lần)
+                               → up -d → đợi /api/auth/me trả 401 (đã sẵn sàng)
 ```
 
 - Pull request chỉ chạy hai job đầu, không triển khai.
+- Hai lần push sát nhau không làm VPS lùi về bản cũ: commit cũ tới lượt deploy sau commit mới sẽ được bỏ qua.
 - Commit **chỉ đổi tài liệu** (`docs/**`, `*.md`) không kích hoạt CI/CD.
 - Push lên `main` mất khoảng 5–8 phút mới lên VPS; backend gián đoạn khoảng 30–60 giây. **Đang demo thì đừng push.**
 - Có thể chạy lại triển khai mà không cần commit: GitHub › Actions › CI/CD › *Run workflow*.

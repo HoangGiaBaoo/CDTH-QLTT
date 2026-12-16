@@ -13,11 +13,18 @@ push main ─┬─ backend-test    ./mvnw test trên MySQL 8 thật (CdthQlttAp
               images          build 2 image, đẩy lên GHCR, gắn tag latest + mã commit
                     │
                     ▼
-              deploy          SSH vào VPS (user deploy) → chép docker-compose + deploy.sh
-                              → docker compose pull && up -d → chờ /api/auth/me trả 401 (đã sẵn sàng)
+              deploy          SSH vào VPS (user deploy) → VPS đang chạy bản mới hơn thì bỏ qua
+                              → chép docker-compose + deploy.sh → kéo image backend + frontend (thử lại tối đa 3 lần)
+                              → up -d → chờ /api/auth/me trả 401 (đã sẵn sàng)
 ```
 
 Pull request chỉ chạy hai job đầu (CI), không triển khai. Test đỏ ⇒ không build, không triển khai, VPS giữ bản cũ.
+
+Hai lần push sát nhau: job deploy xếp hàng (`concurrency: deploy-production`) nhưng lần nào build xong trước thì
+deploy trước, nên commit cũ có thể tới lượt sau commit mới. Bước *Bỏ qua nếu VPS đang chạy bản mới hơn* đọc
+`.ban-dang-chay` trên VPS; nếu commit VPS đang chạy là con cháu của commit đang deploy thì bỏ qua (job vẫn xanh, có
+ghi chú), không lùi phiên bản. `deploy.sh` chỉ kéo hai image của nhóm, không hỏi lại Docker Hub về `mysql:8.0`, và
+thử lại khi lỗi mạng — trước đây một lần Docker Hub ngắt kết nối làm hỏng cả lượt triển khai.
 Không build trên VPS: Maven + npm cần hơn 1 GB RAM, VPS chỉ kéo image về chạy.
 
 ## Trên VPS — `~/qltt` của user `deploy`

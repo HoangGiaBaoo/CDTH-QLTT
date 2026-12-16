@@ -13,7 +13,20 @@ docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
 trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
 export IMAGE_TAG="$TAG"
-docker compose pull --quiet
+# Chỉ kéo hai image của mình: mysql:8.0 không đổi giữa các lần triển khai, kéo lại chỉ thêm một lần gọi Docker Hub
+# có thể đứt giữa chừng ("connection reset by peer" ngày 15/12/2026 làm hỏng cả lượt). Thiếu mysql thì `up -d` tự kéo.
+# Lỗi mạng thoáng qua thì thử lại, chưa đụng container nào nên thử lại vô hại.
+for lan in 1 2 3; do
+  if docker compose pull --quiet backend frontend; then
+    break
+  fi
+  if [ "$lan" = 3 ]; then
+    echo "Kéo image thất bại sau 3 lần — VPS giữ nguyên bản đang chạy"
+    exit 1
+  fi
+  echo "Kéo image lỗi (lần $lan), thử lại sau 15 giây"
+  sleep 15
+done
 docker compose up -d --remove-orphans
 
 # Backend 1 vCPU khởi động + Flyway mất khoảng 1 phút. Coi là sẵn sàng khi /api/auth/me (không token)

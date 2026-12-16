@@ -36,8 +36,8 @@ Chưa tag mốc nào — tag `t1`…`t6` trên `main` khi chốt; bản demo tag
 ## Lưu ý quan trọng
 
 - Commit **thẳng lên `main`** (người dùng yêu cầu để kịp tiến độ), lệch `docs/04-ke-hoach.md` mục 7. **Push `main` = deploy
-  VPS** (trừ commit chỉ đổi docs/`.md`); đang demo thì không push. Hai lượt push sát nhau có thể deploy lệch thứ tự ⇒
-  đợi lượt trước xong, kiểm `~/qltt/.ban-dang-chay`.
+  VPS** (trừ commit chỉ đổi docs/`.md`); đang demo thì không push. Từ 16/12 job deploy bỏ qua commit cũ hơn bản VPS
+  đang chạy (không còn lùi phiên bản); sau push vẫn kiểm `~/qltt/.ban-dang-chay`.
 - Commit **đúng tài khoản chủ phần việc** (A = HoangGiaBaoo, B = SAKER205); **không** thêm Co-Authored-By; subject ≤ 72.
 - ADMIN demo là `giaovu` / `Qltt@2026`; mọi tài khoản seed dùng `Qltt@2026`.
 - **Không thử API trên CSDL dev** — thử trên CSDL tạm riêng cổng 3307 (*Bàn giao*).
