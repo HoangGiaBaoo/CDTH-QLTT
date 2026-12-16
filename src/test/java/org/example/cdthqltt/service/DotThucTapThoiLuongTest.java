@@ -1,6 +1,7 @@
 package org.example.cdthqltt.service;
 
 import org.example.cdthqltt.common.BusinessException;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -17,6 +18,7 @@ class DotThucTapThoiLuongTest {
     private static final LocalDate BAT_DAU = LocalDate.of(2027, 1, 4);
 
     @Test
+    @DisplayName("TC-DT-01 Tạo đợt kết thúc 22/02 hoặc 28/02/2027 (đúng 8 tuần) ⇒ hợp lệ")
     void taoDotDungTamTuanTaiHaiBien() {
         // 22/02 = 50 ngày ⇒ 8 tuần · 28/02 = 56 ngày ⇒ 8 tuần
         assertThatCode(() -> DotThucTapService.kiemThoiLuong(BAT_DAU, LocalDate.of(2027, 2, 22), false)).doesNotThrowAnyException();
@@ -24,6 +26,7 @@ class DotThucTapThoiLuongTest {
     }
 
     @Test
+    @DisplayName("TC-DT-02 Tạo đợt 7, 9 hoặc 3 tuần ⇒ chặn, báo khoảng ngày hợp lệ")
     void taoDotNganHonHoacDaiHonTamTuanBiChan() {
         // 21/02 = 49 ngày ⇒ 7 tuần · 01/03 = 57 ngày ⇒ 9 tuần · 24/01 = 21 ngày ⇒ 3 tuần (ca người dùng gặp)
         assertThatThrownBy(() -> DotThucTapService.kiemThoiLuong(BAT_DAU, LocalDate.of(2027, 2, 21), false))
@@ -36,6 +39,7 @@ class DotThucTapThoiLuongTest {
     }
 
     @Test
+    @DisplayName("TC-DT-03 Sửa đợt: gia hạn lên 9 tuần được, rút còn 7 tuần bị chặn")
     void suaDotChoGiaHanNhungKhongChoRutNgan() {
         // Sửa đợt: 9 tuần là gia hạn (Đ15 k4) ⇒ hợp lệ; 7 tuần vẫn bị chặn.
         assertThatCode(() -> DotThucTapService.kiemThoiLuong(BAT_DAU, LocalDate.of(2027, 3, 1), true)).doesNotThrowAnyException();

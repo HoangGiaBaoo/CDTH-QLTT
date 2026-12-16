@@ -37,7 +37,7 @@ class ScoringServiceTest {
     // ------------------------------------------------------------------ 12 ca bắt buộc
 
     @Test
-    @DisplayName("1. Khớp ví dụ tính tay: CLO1 = 8,2 … HP = 7,7, Đạt")
+    @DisplayName("TC-SC-01 Khớp ví dụ tính tay: CLO1 = 8,2 … HP = 7,7, Đạt")
     void tinhDiemKhopViDuTinhTay() {
         KetQuaTinhDiem kq = scoring.tinhDiem(dauVao(phieuViDu()));
 
@@ -57,7 +57,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("2. CLO7 chỉ có chặng 2 được chuẩn hóa: CLO7 = S₇,₂ chứ không phải 0,7·S₇,₂")
+    @DisplayName("TC-SC-02 CLO7 chỉ có chặng 2 được chuẩn hóa: CLO7 = S₇,₂ chứ không phải 0,7·S₇,₂")
     void clo7ChiCoChang2DuocChuanHoaTrongSo() {
         KetQuaTinhDiem kq = scoring.tinhDiem(dauVao(phieuViDu()));
 
@@ -72,7 +72,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("3. Trung bình trong nhóm trước rồi mới áp tỷ lệ (CBR-15)")
+    @DisplayName("TC-SC-03 Trung bình trong nhóm trước rồi mới áp tỷ lệ (CBR-15)")
     void trungBinhTrongNhomTruocKhiApTyLe() {
         KetQuaTinhDiem kq = scoring.tinhDiem(dauVao(phieuViDu()));
 
@@ -85,7 +85,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("4. Phiếu của thành viên vắng mặt không vào phép tính")
+    @DisplayName("TC-SC-04 Phiếu của thành viên vắng mặt không vào phép tính")
     void thanhVienVangMatBiLoaiKhoiTrungBinh() {
         List<PhieuDiem> phieu = new ArrayList<>(phieuViDu());
         // GV D vắng mặt nhưng phiếu toàn 0 điểm lỡ được nộp — nếu bị tính, Ḡ CLO1 chặng 2 sẽ là (8+9+0)/3.
@@ -98,7 +98,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("5. Chặng 1 không có phiếu ĐVHD ⇒ THIEU_PHIEU_DVHD")
+    @DisplayName("TC-SC-05 Chặng 1 không có phiếu ĐVHD ⇒ THIEU_PHIEU_DVHD")
     void thieuPhieuDvhdNemLoi() {
         List<PhieuDiem> phieu = phieuViDu().stream()
                 .filter(p -> !(p.chang() == 1 && p.nhom() == DVHD)).toList();
@@ -110,7 +110,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("6. Thành viên ĐVHD duy nhất của Tổ vắng mặt ⇒ THIEU_PHIEU_DVHD")
+    @DisplayName("TC-SC-06 Thành viên ĐVHD duy nhất của Tổ vắng mặt ⇒ THIEU_PHIEU_DVHD")
     void vangMatLamTrongNhomDvhdNemLoi() {
         List<PhieuDiem> phieu = phieuViDu().stream()
                 .map(p -> p.chang() == 2 && p.nhom() == DVHD
@@ -124,7 +124,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("7. Bỏ câu hỏi CLO7 ở chặng 2 ⇒ CLO_CHUA_DUOC_DANH_GIA")
+    @DisplayName("TC-SC-07 Bỏ câu hỏi CLO7 ở chặng 2 ⇒ CLO_CHUA_DUOC_DANH_GIA")
     void cloKhongDuocDanhGiaONaoNemLoi() {
         List<CauHinhClo> clo = cauHinhClo().stream()
                 .map(c -> c.maClo().equals("CLO7")
@@ -140,7 +140,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("8. HP 9,8 + thưởng 0,5 ⇒ chặn trần 10,0")
+    @DisplayName("TC-SC-08 HP 9,8 + thưởng 0,5 ⇒ chặn trần 10,0")
     void diemThuongBiChanTran10() {
         DauVaoTinhDiem dv = dauVao(phieuDeu(ma -> "9.8"), ChuongTrinhDaoTao.CHUAN, bd("0.5"), true, List.of());
 
@@ -151,7 +151,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("9. Cùng CLO2 = 5,0: Chuẩn đạt (Mức 1), CLC/STEM không đạt (cần Mức 2)")
+    @DisplayName("TC-SC-09 Cùng CLO2 = 5,0: Chuẩn đạt (Mức 1), CLC/STEM không đạt (cần Mức 2)")
     void nguongDatKhacNhauChoChuanVaClcStem() {
         List<PhieuDiem> phieu = phieuDeu(ma -> ma.equals("CLO2") ? "5.0" : "7.0");
 
@@ -166,7 +166,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("10. Thiếu minh chứng + CLO1 Mức 0 ⇒ Không đạt với đủ 2 lý do")
+    @DisplayName("TC-SC-10 Thiếu minh chứng + CLO1 Mức 0 ⇒ Không đạt với đủ 2 lý do")
     void khongDatTraDuLyDo() {
         // CLO1 = 3,0 (Mức 0), còn lại 7,0 ⇒ HP = 0,2·3 + 0,8·7 = 6,2 (Mức 2) — điều kiện (c) vẫn đạt.
         List<PhieuDiem> phieu = phieuDeu(ma -> ma.equals("CLO1") ? "3.0" : "7.0");
@@ -181,7 +181,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("11. Quy đổi mức tại biên khoảng: 3,99→0 · 4,0→1 · 5,5→2 · 7,0→3 · 8,5→4 · 10→4")
+    @DisplayName("TC-SC-11 Quy đổi mức tại biên khoảng: 3,99→0 · 4,0→1 · 5,5→2 · 7,0→3 · 8,5→4 · 10→4")
     void xacDinhMucTaiBienKhoang() {
         assertThat(RubricUtils.xacDinhMuc(bd("0"), BANG_MUC)).isZero();
         assertThat(RubricUtils.xacDinhMuc(bd("3.99"), BANG_MUC)).isZero();
@@ -194,7 +194,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("12. Chỉ làm tròn ở bước cuối: HP = 7,1 chứ không phải 7,0")
+    @DisplayName("TC-SC-12 Chỉ làm tròn ở bước cuối: HP = 7,1 chứ không phải 7,0")
     void lamTronChiOBuocCuoi() {
         // CLO1–6 = 7,04, CLO7 = 7,14 ⇒ HP = 0,9·7,04 + 0,1·7,14 = 7,05 → 7,1.
         // Làm tròn CLO trước (7,0 và 7,1) thì HP = 0,9·7,0 + 0,1·7,1 = 7,01 → 7,0 — sai.
@@ -208,7 +208,7 @@ class ScoringServiceTest {
     // ------------------------------------------------------------------ ca bổ sung
 
     @Test
-    @DisplayName("Lệch ĐVHD/GVHD quá 2 điểm ở cùng CLO, cùng chặng ⇒ cảnh báo, không chặn (Đ20 k3)")
+    @DisplayName("TC-SC-13 Lệch ĐVHD/GVHD quá 2 điểm ở cùng CLO, cùng chặng ⇒ cảnh báo, không chặn (Đ20 k3)")
     void canhBaoLechDiemTren2() {
         List<PhieuDiem> phieu = new ArrayList<>(phieuDeu(ma -> "8.0"));
         phieu.replaceAll(p -> p.chang() == 1 && p.nhom() == DVHD
@@ -222,7 +222,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("Điểm ĐVHD lỡ gửi cho CLO7 bị bỏ qua (tỷ lệ ĐVHD = 0, CBR-09)")
+    @DisplayName("TC-SC-14 Điểm ĐVHD lỡ gửi cho CLO7 bị bỏ qua (tỷ lệ ĐVHD = 0, CBR-09)")
     void diemDvhdChoClo7BiBoQua() {
         List<PhieuDiem> phieu = phieuViDu().stream()
                 .map(p -> p.chang() == 2 && p.nhom() == DVHD
@@ -236,7 +236,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("CLO chỉ được đánh giá ở một chặng ⇒ vẫn tính, kèm cảnh báo CBR-23")
+    @DisplayName("TC-SC-15 CLO chỉ được đánh giá ở một chặng ⇒ vẫn tính, kèm cảnh báo CBR-23")
     void cloChiMotChangCoCanhBao() {
         KetQuaTinhDiem kq = scoring.tinhDiem(dauVao(phieuViDu()));
 
@@ -244,7 +244,7 @@ class ScoringServiceTest {
     }
 
     @Test
-    @DisplayName("HPself dùng điểm giữa khoảng của mức tự đánh giá (UC12)")
+    @DisplayName("TC-SC-16 HPself dùng điểm giữa khoảng của mức tự đánh giá (UC12)")
     void hpSelfDungDiemGiuaKhoang() {
         // Giữa khoảng: Mức 0 = 2,00 · 1 = 4,75 · 2 = 6,25 · 3 = 7,75 · 4 = 9,25
         assertBang(RubricUtils.diemGiuaKhoang(BANG_MUC.get(0)), "2");

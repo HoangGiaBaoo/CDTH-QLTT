@@ -4,6 +4,7 @@ import org.example.cdthqltt.entity.*;
 import org.example.cdthqltt.entity.enums.NhomNguoiCham;
 import org.example.cdthqltt.repository.PhanCongGvhdRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -39,6 +40,7 @@ class ToDanhGiaThanhPhanTest {
     }
 
     @Test
+    @DisplayName("TC-TO-01 Tổ 2 GV + cán bộ của từng SV: mỗi SV có 3 người chấm ⇒ hợp lệ")
     void haiGiangVienChamCaNhomSinhVienNhieuDonVi() {
         // Một tổ 2 GV cho SV của hai đơn vị: mỗi SV có GVHD + 1 ủy viên + cán bộ của mình = 3 người ⇒ đạt.
         HoSoThucTap xuan = hoSo("Xuân", lan, quang);
@@ -50,6 +52,7 @@ class ToDanhGiaThanhPhanTest {
     }
 
     @Test
+    @DisplayName("TC-TO-02 3 GV + cán bộ = 4 người chấm mỗi SV ⇒ chặn vì không phải số lẻ")
     void baGiangVienLamMoiSinhVienCoSoNguoiChamChan() {
         // 3 GV + cán bộ của SV = 4 người chấm mỗi SV ⇒ chặn, dù tổng thành viên của tổ (4) không phải điều đang xét.
         HoSoThucTap xuan = hoSo("Xuân", lan, quang);
@@ -60,6 +63,7 @@ class ToDanhGiaThanhPhanTest {
     }
 
     @Test
+    @DisplayName("TC-TO-03 Cán bộ không hướng dẫn SV nào trong tổ ⇒ chặn")
     void canBoKhongHuongDanSinhVienNaoTrongToBiChan() {
         // cb.duc không hướng dẫn SV nào trong tổ ⇒ không có căn cứ chấm, không được ngồi tổ.
         HoSoThucTap xuan = hoSo("Xuân", lan, quang);
@@ -70,6 +74,7 @@ class ToDanhGiaThanhPhanTest {
     }
 
     @Test
+    @DisplayName("TC-TO-04 SV thiếu cán bộ ĐVHD đã hướng dẫn mình ⇒ chặn")
     void sinhVienThieuCanBoCuaMinhBiChan() {
         HoSoThucTap xuan = hoSo("Xuân", lan, quang);
         HoSoThucTap vinh = hoSo("Vinh", lan, duc);
@@ -80,6 +85,7 @@ class ToDanhGiaThanhPhanTest {
     }
 
     @Test
+    @DisplayName("TC-TO-05 Tổ chỉ có 1 giảng viên ⇒ chặn")
     void chiMotGiangVienBiChan() {
         HoSoThucTap xuan = hoSo("Xuân", lan, quang);
         List<String> loi = service.kiemThanhPhan(List.of(tv(lan, NhomNguoiCham.GVHD), tv(quang, NhomNguoiCham.DVHD)), List.of(xuan));
@@ -87,6 +93,7 @@ class ToDanhGiaThanhPhanTest {
     }
 
     @Test
+    @DisplayName("TC-TO-06 GV vắng mặt không được tính; thêm GV thay thế ⇒ hợp lệ trở lại")
     void giangVienVangMatKhongDuocTinh() {
         // gv.tung vắng ⇒ còn 1 GV ⇒ chặn; thêm gv.minh thay thế ⇒ lại đủ 3 người mỗi SV.
         HoSoThucTap xuan = hoSo("Xuân", lan, quang);
@@ -99,6 +106,7 @@ class ToDanhGiaThanhPhanTest {
     }
 
     @Test
+    @DisplayName("TC-TO-07 Cán bộ chỉ chấm SV mình hướng dẫn; GV chấm mọi SV của tổ")
     void canBoChiChamSinhVienMinhHuongDan() {
         HoSoThucTap xuan = hoSo("Xuân", lan, quang);
         assertThat(ToDanhGiaService.chamHoSo(tv(quang, NhomNguoiCham.DVHD), xuan)).isTrue();
