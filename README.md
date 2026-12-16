@@ -1027,6 +1027,7 @@ ghi nhật ký / gửi thông báo nếu đặc tả yêu cầu · có màn hìn
 | `docs/04-ke-hoach.md` | Phân công hai người, cấu trúc mã nguồn, hợp đồng hàm, lịch 6 tuần, thứ tự cắt khi chậm |
 | `docs/05-trien-khai.md` | CI/CD, VPS, vận hành bản chạy thật |
 | `docs/06-kich-ban-demo.md` | Kịch bản demo 12 bước theo từng cú bấm, câu hỏi thử trực tiếp |
+| `docs/07-ca-kiem-thu.md` | Thiết kế ca kiểm thử từ đặc tả: ca theo UC, ca tính điểm, ma trận phân quyền 102 endpoint, kết quả chạy |
 | `docs/TIEN-DO.md` | Tiến độ hiện tại, việc tiếp theo, ghi chú bàn giao từng màn |
 
 Tài liệu gốc trong `docs/tai-lieu-goc/`. **Khi bản tóm tắt mâu thuẫn với tài liệu gốc thì tài liệu gốc thắng.**
